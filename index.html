@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phoenix GS — AI 赋能传统修图</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#08090d;--bg2:#0c0e14;--surface:#11131a;--surface2:#171a24;
+    --text:#dce0e8;--text2:#9da4b4;--muted:#5f677a;
+    --accent:#00c6ff;--accent2:#0090cc;--accent-glow:rgba(0,198,255,0.15);
+    --border:#1a1e2a;--border-light:#222738;
+  }
+  html{font-size:16px;scroll-behavior:smooth}
+  body{
+    font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.75;letter-spacing:0.015em;
+    cursor:none;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,0.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.012) 1px,transparent 1px);
+    background-size:56px 56px;
+  }
+  .cursor{position:fixed;width:20px;height:20px;border:1.5px solid var(--accent);pointer-events:none;z-index:9999;transform:translate(-50%,-50%) rotate(45deg);transition:width 0.25s,height 0.25s}
+  .cursor-dot{position:fixed;width:4px;height:4px;background:var(--accent);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 10px var(--accent)}
+  .cursor.hover{width:42px;height:42px;border-color:#fff;box-shadow:0 0 24px var(--accent-glow)}
+  a,button,.card3d,.gallery-item,.compare,.cta-btn,.tool-item,.testimonial,.process-step{cursor:none!important}
+  #particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  #glow{position:fixed;width:360px;height:360px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,var(--accent-glow) 0%,transparent 70%);transform:translate(-50%,-50%)}
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;
+    padding:1rem 3rem;backdrop-filter:blur(20px);background:rgba(8,9,13,0.85);border-bottom:1px solid var(--border);
+  }
+  nav .logo{font-weight:700;font-size:0.95rem;letter-spacing:0.06em;color:var(--accent)}
+  nav .nav-links{display:flex;gap:2.5rem;font-size:0.82rem;text-transform:uppercase;letter-spacing:0.08em}
+  nav a{text-decoration:none;color:var(--muted);transition:color 0.2s}
+  nav a:hover{color:var(--accent)}
+  .container{max-width:1100px;margin:0 auto;padding:0 2.5rem;position:relative;z-index:1}
+
+  /* ── Hero ── */
+  .hero{min-height:100vh;display:flex;align-items:center;position:relative;background:radial-gradient(ellipse 55% 45% at 55% 35%,rgba(0,160,230,0.07) 0%,var(--bg) 70%)}
+  .hero::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px)}
+  .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;padding-top:3rem}
+  .hero-left .badge{display:inline-block;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--accent);border:1px solid rgba(0,198,255,0.3);padding:0.3rem 0.9rem;margin-bottom:1.5rem}
+  .hero-left h1{font-size:clamp(2rem,4.5vw,3.2rem);font-weight:800;line-height:1.2}
+  .hero-left h1 .hl{color:var(--accent);text-shadow:0 0 30px var(--accent-glow),0 0 60px rgba(0,198,255,0.08)}
+  .hero-left .desc{margin-top:1.2rem;color:var(--text2);font-size:1.05rem;max-width:420px}
+  .hero-left .divider{width:50px;height:2px;background:var(--accent);margin:1.8rem 0;box-shadow:0 0 20px var(--accent-glow),0 0 40px rgba(0,198,255,0.08);animation:dividerPulse 3s ease-in-out infinite}@keyframes dividerPulse{0%,100%{box-shadow:0 0 20px var(--accent-glow),0 0 40px rgba(0,198,255,0.08)}50%{box-shadow:0 0 30px rgba(0,198,255,0.35),0 0 60px rgba(0,198,255,0.15)}}
+  .hero-left .actions{display:flex;gap:1rem;margin-top:2rem}
+  .btn-primary{background:var(--accent);color:var(--bg);padding:0.7rem 1.8rem;text-decoration:none;font-weight:700;font-size:0.88rem;transition:all 0.3s;letter-spacing:0.04em;display:inline-block}
+  .btn-primary:hover{box-shadow:0 0 30px var(--accent-glow);transform:translateY(-2px)}
+  .btn-outline{background:transparent;color:var(--accent);padding:0.7rem 1.8rem;text-decoration:none;font-weight:600;font-size:0.88rem;border:1px solid rgba(0,198,255,0.35);transition:all 0.3s;letter-spacing:0.04em;display:inline-block}
+  .btn-outline:hover{background:rgba(0,198,255,0.08);border-color:var(--accent)}
+  .hero-right{display:flex;flex-direction:column;gap:1.5rem}
+  .stat-row{display:flex;gap:2rem}
+  .stat-box{background:var(--surface);border:1px solid var(--border);padding:1.5rem;flex:1;text-align:center}
+  .stat-box h3{font-size:2rem;font-weight:800;color:var(--accent);text-shadow:0 0 16px var(--accent-glow)}
+  .stat-box p{font-size:0.78rem;color:var(--muted);margin-top:0.2rem;text-transform:uppercase;letter-spacing:0.06em}
+  .scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.12em;animation:bob 2s ease-in-out infinite}
+  @keyframes bob{0%,100%{opacity:0.25;transform:translateX(-50%) translateY(0)}50%{opacity:1;transform:translateX(-50%) translateY(6px)}}
+
+  /* ── 通用区块 ── */
+  section{padding:5rem 0;position:relative;z-index:1}
+  section.alt{background:var(--bg2)}
+  .section-label{font-size:0.72rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:0.5rem;text-shadow:0 0 10px var(--accent-glow)}
+  .section-title{font-size:1.8rem;font-weight:700;margin-bottom:0.8rem}
+  .section-desc{color:var(--text2);max-width:600px;font-size:0.95rem}
+
+  /* ── 工具技术栈 ── */
+  .tool-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;margin-top:2.5rem}
+  .tool-item{background:var(--surface);border:1px solid var(--border);padding:1.5rem 1rem;text-align:center;transition:all 0.3s}
+  .tool-item:hover{border-color:var(--accent);box-shadow:0 0 20px var(--accent-glow);transform:translateY(-3px)}
+  .tool-item .icon{font-size:1.8rem;margin-bottom:0.5rem}
+  .tool-item .name{font-size:0.78rem;font-weight:600;color:var(--text)}
+  .tool-item .type{font-size:0.68rem;color:var(--muted);margin-top:0.15rem;text-transform:uppercase;letter-spacing:0.06em}
+
+  /* ── 工作流 ── */
+  .process{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:2.5rem}
+  .process-step{background:var(--surface);border:1px solid var(--border);padding:2rem 1.5rem;position:relative;transition:all 0.3s}
+  .process-step:hover{border-color:var(--accent)}
+  .process-step .step-num{font-size:3rem;font-weight:900;color:rgba(0,198,255,0.06);position:absolute;top:0.5rem;right:1rem;line-height:1;pointer-events:none}
+  .process-step .step-icon{font-size:1.5rem;margin-bottom:0.8rem}
+  .process-step h4{font-size:0.95rem;font-weight:700;margin-bottom:0.4rem}
+  .process-step p{font-size:0.8rem;color:var(--text2);line-height:1.6}
+
+  /* ── 修图对比 ── */
+  .compare-wrap{background:var(--bg2);padding:5rem 0}
+  .compare{
+    position:relative;width:100%;aspect-ratio:3/4;max-width:650px;margin:2rem auto 0;
+    border:1px solid rgba(0,198,255,0.12);overflow:hidden;background:#0d0f15;user-select:none;-webkit-user-select:none;
+    box-shadow:0 0 40px rgba(0,180,255,0.05),inset 0 0 40px rgba(0,180,255,0.02);
+    transition:box-shadow 0.5s,border-color 0.5s;
+  }
+  .compare:hover{border-color:rgba(0,198,255,0.3);box-shadow:0 0 60px rgba(0,180,255,0.1),inset 0 0 60px rgba(0,180,255,0.04)}
+  .compare .before-img,.compare .after-img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .compare .before-img{z-index:1}
+  .compare .after-img{z-index:2;clip-path:inset(0 0 50% 0)}
+  .compare .line{position:absolute;left:0;right:0;top:50%;height:1.5px;background:var(--accent);z-index:3;pointer-events:none;box-shadow:0 0 10px var(--accent)}
+  .compare .handle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;background:var(--surface);border:1.5px solid var(--accent);z-index:4;pointer-events:none;box-shadow:0 0 18px var(--accent-glow);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:0.85rem}
+  .compare .lbl{position:absolute;bottom:1rem;z-index:5;background:rgba(0,0,0,0.7);color:var(--text);padding:0.3rem 0.9rem;font-size:0.75rem;pointer-events:none;border:1px solid var(--border);letter-spacing:0.05em}
+  .compare .lbl.l{left:1rem}.compare .lbl.r{right:1rem}
+
+  /* ── 3D 课程卡片 ── */
+  .course-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:2.5rem}
+  .card3d{perspective:1000px}
+  .card3d-inner{background:var(--surface);padding:2.2rem;border:1px solid var(--border);transition:transform 0.1s ease-out,box-shadow 0.3s,border-color 0.3s;position:relative;overflow:hidden;will-change:transform}
+  .card3d-inner::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:opacity 0.3s}
+  .card3d-inner:hover::before{opacity:1}
+  .card3d-inner:hover{border-color:rgba(0,198,255,0.3);box-shadow:0 4px 30px rgba(0,180,255,0.06)}
+  .card3d-inner::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--mx) var(--my),rgba(0,198,255,0.05) 0%,transparent 50%);opacity:0;transition:opacity 0.3s;pointer-events:none}
+  .card3d-inner:hover::after{opacity:1}
+  .card3d-inner .course-header{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+  .card3d-inner .course-icon{font-size:2rem}
+  .card3d-inner .course-meta{font-size:0.7rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em}
+  .card3d-inner h3{font-size:1.05rem;font-weight:700;margin-bottom:0.5rem}
+  .card3d-inner p{font-size:0.85rem;color:var(--text2);line-height:1.7}
+  .card3d-inner .specs{display:flex;gap:1.5rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.75rem;color:var(--muted)}
+  .card3d-inner .specs span{display:flex;align-items:center;gap:0.3rem}
+
+  /* ── 画廊 ── */
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-top:2.5rem}
+  .gallery-item{aspect-ratio:4/3;overflow:hidden;position:relative;background:var(--surface);border:1px solid var(--border);transition:transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275),box-shadow 0.4s,border-color 0.4s}
+  .gallery-item:hover{transform:scale(1.07);z-index:2;border-color:var(--accent);box-shadow:0 0 40px rgba(0,180,255,0.1)}
+  .gallery-item .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--surface),var(--surface2));color:#252d3a;font-size:1.1rem;font-weight:300;letter-spacing:0.08em}
+  .gallery-item .ovl{position:absolute;bottom:0;left:0;right:0;padding:1rem;background:linear-gradient(transparent,rgba(0,0,0,0.85));color:var(--text);font-size:0.8rem;opacity:0;transition:opacity 0.35s}
+  .gallery-item:hover .ovl{opacity:1}
+
+  /* ── 学员说 ── */
+  .testimonial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2.5rem}
+  .testimonial{background:var(--surface);border:1px solid var(--border);padding:2rem;transition:border-color 0.3s}
+  .testimonial:hover{border-color:rgba(0,198,255,0.25)}
+  .testimonial .stars{color:var(--accent);font-size:0.85rem;margin-bottom:0.8rem}
+  .testimonial .quote{font-size:0.88rem;color:var(--text2);line-height:1.8;font-style:italic;margin-bottom:1.2rem}
+  .testimonial .author{font-size:0.8rem;font-weight:600;color:var(--text)}
+  .testimonial .author .role{display:block;font-size:0.7rem;color:var(--muted);font-weight:400;margin-top:0.1rem}
+
+  /* ── FAQ ── */
+  .faq-list{max-width:780px;margin:2.5rem auto 0}
+  .faq-item{border-bottom:1px solid var(--border);padding:1.5rem 0;cursor:pointer;transition:color 0.2s}
+  .faq-item:hover{color:var(--accent)}
+  .faq-item summary{list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:0.95rem}
+  .faq-item summary::-webkit-details-marker{display:none}
+  .faq-item summary::after{content:'+';font-size:1.2rem;color:var(--accent);transition:transform 0.3s}
+  .faq-item[open] summary::after{transform:rotate(45deg)}
+  .faq-item .answer{margin-top:0.8rem;color:var(--text2);font-size:0.88rem;line-height:1.8}
+
+  /* ── CTA ── */
+  .cta-section{text-align:center;background:var(--bg2);padding:5rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .cta-section h2{font-size:2rem;font-weight:700;margin-bottom:0.8rem}
+  .cta-section p{color:var(--text2);max-width:500px;margin:0 auto 1.8rem;font-size:0.95rem}
+  .cta-btn{display:inline-block;background:transparent;color:var(--accent);padding:0.8rem 2.5rem;border:1px solid var(--accent);text-decoration:none;font-weight:700;font-size:0.9rem;transition:all 0.3s;letter-spacing:0.06em;text-transform:uppercase}
+  .cta-btn:hover{background:var(--accent);color:var(--bg);box-shadow:0 0 30px var(--accent-glow);transform:translateY(-2px)}
+
+  .social-row{display:flex;justify-content:center;gap:2rem;margin-top:2.5rem;flex-wrap:wrap}
+  .social-row a{text-decoration:none;color:var(--muted);font-size:0.85rem;transition:color 0.2s;letter-spacing:0.04em}
+  .social-row a:hover{color:var(--accent)}
+
+  footer{text-align:center;padding:3rem 0;color:var(--muted);font-size:0.75rem;border-top:1px solid var(--border);position:relative;z-index:1;letter-spacing:0.05em}
+
+  .reveal{opacity:0;transform:translateY(35px);transition:opacity 0.7s ease,transform 0.7s ease}
+  .reveal.visible{opacity:1;transform:translateY(0)}
+
+  @media(max-width:768px){
+    html{font-size:15px}
+    nav{padding:1rem 1.5rem}
+    nav .nav-links{gap:1.2rem}
+    .hero{min-height:auto}
+    .hero-grid{grid-template-columns:1fr;gap:2rem;padding-top:5rem}
+    .hero-right{flex-direction:row}
+    .process{grid-template-columns:1fr 1fr}
+    .tool-grid{grid-template-columns:repeat(3,1fr)}
+    .testimonial-grid{grid-template-columns:1fr}
+    .course-grid{grid-template-columns:1fr}
+    .gallery{grid-template-columns:1fr 1fr}
+    .stat-row{flex-direction:column}
+    .cursor,.cursor-dot{display:none}body{cursor:auto}
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="glow" id="glow"></div>
+<canvas id="particles"></canvas>
+
+<nav>
+  <div class="logo">[ Phoenix GS ]</div>
+  <div class="nav-links">
+    <a href="#tools">技术栈</a><a href="#process">工作流</a><a href="#work">作品</a><a href="#courses">课程</a><a href="#faq">FAQ</a>
+  </div>
+</nav>
+
+<!-- ═══ Hero ═══ -->
+<section class="hero">
+  <div class="container hero-grid reveal">
+    <div class="hero-left">
+      <div class="badge">AI × Photography · 2026</div>
+      <h1>用 AI <span class="hl">重新定义</span><br>传统修图工作流</h1>
+      <div class="divider"></div>
+      <p class="desc">从 PS 插件到 Stable Diffusion，从手动磨皮到批量生成——我教修图师如何用 AI 把 8 小时的工作压到 30 分钟。</p>
+      <div class="actions">
+        <a href="#courses" class="btn-primary">查看课程</a>
+        <a href="#process" class="btn-outline">了解工作流 →</a>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="stat-row">
+        <div class="stat-box"><h3 class="counter" data-target="1200">0</h3><p>累计学员</p></div>
+        <div class="stat-box"><h3 class="counter" data-target="47">0</h3><p>合作品牌</p></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><h3 class="counter" data-target="9">0</h3><p>年行业经验</p></div>
+        <div class="stat-box"><h3>98<span style="font-size:1.2rem">%</span></h3><p>好评率</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint">↓ Scroll</div>
+</section>
+
+<!-- ═══ 技术工具栈 ═══ -->
+<section id="tools">
+  <div class="container reveal">
+    <div class="section-label">01 · Tech Stack</div>
+    <div class="section-title">掌握这些工具</div>
+    <div class="section-desc">课程覆盖从传统修图到 AI 生成的完整工具链，学完即可独立接单。</div>
+    <div class="tool-grid">
+      <div class="tool-item"><div class="icon">🖼️</div><div class="name">Photoshop</div><div class="type">传统修图</div></div>
+      <div class="tool-item"><div class="icon">🤖</div><div class="name">Midjourney</div><div class="type">AI 生成</div></div>
+      <div class="tool-item"><div class="icon">🧠</div><div class="name">Stable Diffusion</div><div class="type">本地 AI</div></div>
+      <div class="tool-item"><div class="icon">🎨</div><div class="name">ComfyUI</div><div class="type">节点工作流</div></div>
+      <div class="tool-item"><div class="icon">✨</div><div class="name">Magnific AI</div><div class="type">放大精修</div></div>
+      <div class="tool-item"><div class="icon">📐</div><div class="name">Capture One</div><div class="type">Raw 处理</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 工作流 ═══ -->
+<section class="alt" id="process">
+  <div class="container reveal">
+    <div class="section-label">02 · Workflow</div>
+    <div class="section-title">AI 修图全流程</div>
+    <div class="section-desc">不是拿 AI 一键出图——而是把 AI 嵌入专业修图的每一个环节，保留品质，提升效率。</div>
+    <div class="process">
+      <div class="process-step">
+        <div class="step-num">01</div>
+        <div class="step-icon">📸</div>
+        <h4>Raw 预处理</h4>
+        <p>Capture One / ACR 基础调色、曝光校正、批量同步。AI 自动标记废片。</p>
+      </div>
+      <div class="process-step">
+        <div class="step-num">02</div>
+        <div class="step-icon">🧹</div>
+        <h4>AI 初修</h4>
+        <p>SD + ControlNet 进行皮肤处理、背景清理、杂物移除。比手动快 20 倍。</p>
+      </div>
+      <div class="process-step">
+        <div class="step-num">03</div>
+        <div class="step-icon">🎯</div>
+        <h4>精修调色</h4>
+        <p>Photoshop 手动精修关键区域，AI 辅助光影重塑、色彩统一。</p>
+      </div>
+      <div class="process-step">
+        <div class="step-num">04</div>
+        <div class="step-icon">🚀</div>
+        <h4>批量输出</h4>
+        <p>Magnific AI 放大 + 锐化，一键导出多种规格。交付速度提升 10x。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 修图对比 ═══ -->
+<section id="work">
+  <div class="container reveal">
+    <div class="section-label" style="text-align:center">03 · Before & After</div>
+    <div class="section-title" style="text-align:center">眼见为实</div>
+    <div class="section-desc" style="text-align:center;margin:0 auto">拖动滑块对比 AI 辅助精修效果。左边原图，右边 AI 处理后。</div>
+  </div>
+  <div class="compare reveal" id="compare1">
+    <img class="before-img" src="images/before.jpg" alt="原图" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="before-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#151820,#1d212e);color:#3a4050;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/before.jpg</div>
+    <img class="after-img" src="images/after.jpg" alt="AI精修" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="after-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#18202a,#1d2632);color:#3a5060;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/after.jpg</div>
+    <div class="line"></div><div class="handle">◈</div>
+    <span class="lbl l">原图</span><span class="lbl r">AI 精修</span>
+  </div>
+  <div class="compare reveal" id="compare2" style="margin-top:1.5rem">
+    <img class="before-img" src="images/portrait.jpg" alt="原图" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="before-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#151820,#1d212e);color:#3a4050;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/portrait.jpg</div>
+    <img class="after-img" src="images/portrait-after.jpg" alt="AI精修" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="after-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#18202a,#1d2632);color:#3a5060;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/portrait-after.jpg</div>
+    <div class="line"></div><div class="handle">◈</div>
+    <span class="lbl l">原图</span><span class="lbl r">AI 精修</span>
+  </div>
+  <div class="compare reveal" id="compare3" style="margin-top:1.5rem">
+    <img class="before-img" src="images/product.jpg" alt="原图" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="before-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#151820,#1d212e);color:#3a4050;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/product.jpg</div>
+    <img class="after-img" src="images/product-after.jpg" alt="AI精修" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="after-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#18202a,#1d2632);color:#3a5060;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/product-after.jpg</div>
+    <div class="line"></div><div class="handle">◈</div>
+    <span class="lbl l">原图</span><span class="lbl r">AI 精修</span>
+  </div>
+  <div class="compare reveal" id="compare4" style="margin-top:1.5rem">
+    <img class="before-img" src="images/wedding.jpg" alt="原图" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="before-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#151820,#1d212e);color:#3a4050;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/wedding.jpg</div>
+    <img class="after-img" src="images/wedding-after.jpg" alt="AI精修" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="after-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#18202a,#1d2632);color:#3a5060;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/wedding-after.jpg</div>
+    <div class="line"></div><div class="handle">◈</div>
+    <span class="lbl l">原图</span><span class="lbl r">AI 精修</span>
+  </div>
+  <div class="compare reveal" id="compare5" style="margin-top:1.5rem">
+    <img class="before-img" src="images/fashion.jpg" alt="原图" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="before-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#151820,#1d212e);color:#3a4050;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/fashion.jpg</div>
+    <img class="after-img" src="images/fashion-after.jpg" alt="AI精修" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="after-img" style="display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#18202a,#1d2632);color:#3a5060;font-size:1.2rem;letter-spacing:0.06em">⬆ 放入 images/fashion-after.jpg</div>
+    <div class="line"></div><div class="handle">◈</div>
+    <span class="lbl l">原图</span><span class="lbl r">AI 精修</span>
+  </div>
+</section>
+
+<!-- ═══ 作品集 ═══ -->
+<section class="alt">
+  <div class="container reveal">
+    <div class="section-label" style="text-align:center">04 · Portfolio</div>
+    <div class="section-title" style="text-align:center">更多案例</div>
+    <div class="section-desc" style="text-align:center;margin:0 auto">以下为学员作品 + 本人商业案例，覆盖多个修图细分领域。</div>
+    <div class="gallery">
+      <div class="gallery-item"><img src="images/visual-style.jpg" alt="视觉风格化" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="ph" style="display:none">STYLE</div><div class="ovl">视觉风格化 · 调色对比</div></div>
+      <div class="gallery-item"><img src="images/ai-art.jpg" alt="AI" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="ph" style="display:none">AI ART</div><div class="ovl">AI 生成 + 合成精修</div></div>
+      <div class="gallery-item"><img src="images/makeup.jpg" alt="人像妆面" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="ph" style="display:none">MAKEUP</div><div class="ovl">人像妆面</div></div>
+      <div class="gallery-item"><img src="images/wedding-case.jpg" alt="婚纱案例" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="ph" style="display:none">WEDDING</div><div class="ovl">婚纱案例</div></div>
+      <div class="gallery-item"><img src="images/fashion-case.jpg" alt="时尚案例" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="ph" style="display:none">FASHION</div><div class="ovl">时尚案例</div></div>
+      <div class="gallery-item"><img src="images/landscape.jpg" alt="风景案例" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="ph" style="display:none">LANDSCAPE</div><div class="ovl">风景案例</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 课程体系 ═══ -->
+<section id="courses">
+  <div class="container reveal">
+    <div class="section-label">05 · Curriculum</div>
+    <div class="section-title">课程体系</div>
+    <div class="section-desc">从零基础到商业接单，四条路径覆盖不同阶段。</div>
+    <div class="course-grid">
+      <div class="card3d"><div class="card3d-inner">
+        <div class="course-header"><span class="course-icon">🌱</span><span class="course-meta">入门 · 4周</span></div>
+        <h3>AI 修图入门课</h3>
+        <p>零基础学 AI 修图。从 Midjourney 出图到 PS 精修，快速上手，第一周就能出片。</p>
+        <div class="specs"><span>📹 24 课时</span><span>🎓 证书</span><span>💬 社群</span></div>
+      </div></div>
+      <div class="card3d"><div class="card3d-inner">
+        <div class="course-header"><span class="course-icon">⚡</span><span class="course-meta">进阶 · 8周</span></div>
+        <h3>商业修图全流程</h3>
+        <p>PS + SD + ComfyUI 三合一，从接单到交付的完整商业工作流，学完即可接单。</p>
+        <div class="specs"><span>📹 48 课时</span><span>🖥️ 直播+回放</span><span>📋 作业批改</span></div>
+      </div></div>
+      <div class="card3d"><div class="card3d-inner">
+        <div class="course-header"><span class="course-icon">🎯</span><span class="course-meta">专项 · 4周</span></div>
+        <h3>人像精修专项</h3>
+        <p>专注人像——皮肤、五官、光影、调色。AI 辅助 + 手动精修，输出影楼级成片。</p>
+        <div class="specs"><span>👥 小班</span><span>🔧 1v1 辅导</span><span>📦 素材包</span></div>
+      </div></div>
+      <div class="card3d"><div class="card3d-inner">
+        <div class="course-header"><span class="course-icon">💎</span><span class="course-meta">高端 · 定制</span></div>
+        <h3>1v1 私教</h3>
+        <p>根据你的水平和目标定制课程。适合已有基础、想突破瓶颈的修图师。审美 × 技术双提升。</p>
+        <div class="specs"><span>👤 一对一</span><span>📅 时间灵活</span><span>🎯 目标定制</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 学员说 ═══ -->
+<section class="alt">
+  <div class="container reveal">
+    <div class="section-label">06 · Testimonials</div>
+    <div class="section-title">学员反馈</div>
+    <div class="section-desc">来自不同背景的学员，学完后都发生了什么变化。</div>
+    <div class="testimonial-grid">
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="quote">"以前一张婚纱精修要 2 小时，现在 AI 粗修 5 分钟 + 手修 20 分钟搞定。工作室效率直接翻了三倍。"</div>
+        <div class="author">小王<span class="role">婚纱摄影工作室主理人</span></div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="quote">"零基础学的，第四周就能用 SD 出商业级人像了。老师讲得非常系统，不是那种只教操作的课。"</div>
+        <div class="author">Lisa<span class="role">自由摄影师</span></div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="quote">"ComfyUI 工作流那部分太值了，搭建好自己的专属管线之后，接单量直接上了一个台阶。"</div>
+        <div class="author">老张<span class="role">电商产品修图师</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FAQ ═══ -->
+<section id="faq">
+  <div class="container reveal">
+    <div class="section-label">07 · FAQ</div>
+    <div class="section-title">常见问题</div>
+    <div class="faq-list">
+      <details class="faq-item"><summary>零基础真的能学会吗？</summary><div class="answer">可以。入门课从软件安装开始讲起，不需要任何修图或 AI 基础。大部分学员在第二周就能独立完成一张完整的 AI 辅助精修作品。</div></details>
+      <details class="faq-item"><summary>需要什么样的电脑配置？</summary><div class="answer">建议 NVIDIA 显卡（6GB 显存以上），用于本地运行 Stable Diffusion。如果没有独显，课程也提供云端方案，在线即可使用全部 AI 工具。</div></details>
+      <details class="faq-item"><summary>课程是直播还是录播？</summary><div class="answer">入门课为录播 + 社群答疑；进阶课为直播 + 录播回放 + 每周作业批改；私教课为完全一对一实时授课。</div></details>
+      <details class="faq-item"><summary>学完能直接接单吗？</summary><div class="answer">能。进阶课包含完整的接单与报价指导，优秀学员可直接进入我们的合作修图师资源池，获得派单机会。</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<div class="cta-section reveal">
+  <div class="container">
+    <h2>准备好开始了吗？</h2>
+    <p>预约一节免费试听课，我帮你评估当前水平，制定最适合你的学习路径。零基础也能找到起点。</p>
+    <a href="#" class="cta-btn">预约试听</a>
+    <div class="social-row">
+      <a href="#">📕 小红书</a><a href="#">📺 Bilibili</a><a href="#">💬 微信：phoenix_repick</a><a href="#">🎵 抖音</a><a href="#">📧 phoenix225566@qq.com</a>
+    </div>
+  </div>
+</div>
+
+<footer>© 2026 Phoenix GS · AI 赋能传统修图</footer>
+
+<script>
+// ═══ 粒子系统（性能优化版） ═══
+(function(){
+  const c=document.getElementById('particles'),ctx=c.getContext('2d');
+  let W,H,ps=[],frame=0;
+  const N=70,D=130,MD=150;
+  function rs(){W=c.width=window.innerWidth;H=c.height=window.innerHeight}rs();window.addEventListener('resize',rs);
+
+  class P{
+    constructor(){this.reset(true)}
+    reset(init){this.x=Math.random()*W;this.y=init?Math.random()*H:H+20;this.vx=(Math.random()-0.5)*0.4;this.vy=-(Math.random()*0.3+0.1);this.r=Math.random()*1.5+0.5;this.o=Math.random()*0.4+0.15}
+    upd(){
+      const dx=this.x-mx,dy=this.y-my,dist=Math.hypot(dx,dy);
+      if(dist<MD){const f=(1-dist/MD)*0.02;this.vx-=dx*f;this.vy-=dy*f}
+      this.x+=this.vx;this.y+=this.vy;
+      if(this.y<-20||this.x<-20||this.x>W+20)this.reset(false);
+    }
+    draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,180,230,${this.o})`;ctx.fill()}
+  }
+
+  for(let i=0;i<N;i++)ps.push(new P());
+  let mx=-200,my=-200;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+
+  (function anim(){
+    frame++;ctx.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.upd();p.draw()});
+    for(let i=0;i<N;i++){
+      for(let j=i+1;j<N;j++){const dx=ps[i].x-ps[j].x,dy=ps[i].y-ps[j].y,d=Math.hypot(dx,dy);if(d<D){ctx.beginPath();ctx.moveTo(ps[i].x,ps[i].y);ctx.lineTo(ps[j].x,ps[j].y);ctx.strokeStyle=`rgba(0,170,220,${0.1*(1-d/D)})`;ctx.lineWidth=0.4;ctx.stroke()}}
+      const dm=Math.hypot(ps[i].x-mx,ps[i].y-my);if(dm<MD){ctx.beginPath();ctx.moveTo(ps[i].x,ps[i].y);ctx.lineTo(mx,my);ctx.strokeStyle=`rgba(0,200,255,${0.18*(1-dm/MD)})`;ctx.lineWidth=0.6;ctx.stroke()}
+    }
+    requestAnimationFrame(anim)})();
+})();
+
+// ═══ 光标 ═══
+(function(){
+  const cr=document.getElementById('cursor'),cd=document.getElementById('cursorDot'),gl=document.getElementById('glow');let cx=0,cy=0,tx=0,ty=0;
+  document.addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY});
+  (function mv(){cx+=(tx-cx)*0.13;cy+=(ty-cy)*0.13;cr.style.left=cx+'px';cr.style.top=cy+'px';cd.style.left=tx+'px';cd.style.top=ty+'px';gl.style.left=tx+'px';gl.style.top=ty+'px';requestAnimationFrame(mv)})();
+  document.querySelectorAll('a,button,.card3d,.gallery-item,.compare,.cta-btn,.tool-item,.testimonial,.process-step').forEach(el=>{el.addEventListener('mouseenter',()=>cr.classList.add('hover'));el.addEventListener('mouseleave',()=>cr.classList.remove('hover'))});
+})();
+
+// ═══ 对比滑块（竖向，全部 5 组） ═══
+(function(){document.querySelectorAll('.compare').forEach(cmp=>{const after=cmp.querySelector('.after-img'),line=cmp.querySelector('.line'),h=cmp.querySelector('.handle');let d=false;function u(y){const r=cmp.getBoundingClientRect();let p=Math.max(0,Math.min(1,(y-r.top)/r.height))*100;after.style.clipPath=`inset(0 0 ${100-p}% 0)`;line.style.top=p+'%';h.style.top=p+'%'}cmp.addEventListener('mousedown',e=>{d=true;u(e.clientY)});cmp.addEventListener('touchstart',e=>{d=true;u(e.touches[0].clientY)});window.addEventListener('mousemove',e=>{if(d)u(e.clientY)});window.addEventListener('touchmove',e=>{if(d)u(e.touches[0].clientY)});window.addEventListener('mouseup',()=>d=false);window.addEventListener('touchend',()=>d=false)})})();
+
+// ═══ 3D 卡片 ═══
+document.querySelectorAll('.card3d').forEach(card=>{card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5,el=card.querySelector('.card3d-inner');el.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`;el.style.setProperty('--mx',(x+0.5)*100+'%');el.style.setProperty('--my',(y+0.5)*100+'%')});card.addEventListener('mouseleave',()=>{const el=card.querySelector('.card3d-inner');el.style.transform='rotateY(0) rotateX(0)';el.style.setProperty('--mx','50%');el.style.setProperty('--my','50%')})});
+
+// ═══ 滚动 ═══
+(function(){const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:0.1});document.querySelectorAll('.reveal').forEach(el=>obs.observe(el))})();
+
+// ═══ 数字 ═══
+(function(){const cs=document.querySelectorAll('.counter'),ran=new Set(),obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(!e.isIntersecting||ran.has(e.target))return;ran.add(e.target);const t=+e.target.dataset.target,s=performance.now();(function tick(n){const p=Math.min((n-s)/1800,1),v=Math.floor(p*(0.5-Math.cos(p*Math.PI)*0.5+0.5)*t);e.target.textContent=p===1?t+(t>50?'+':''):v;if(p<1)requestAnimationFrame(tick)})(s)})},{threshold:0.5});cs.forEach(c=>obs.observe(c))})();
+</script>
+</body>
+</html>
